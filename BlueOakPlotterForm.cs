@@ -508,10 +508,27 @@ namespace serial_FFT_plotter
                 formsPlot_fft.Plot.AxisAuto();
                 formsPlot_fft.Refresh();
             };
+
+            // cleanup เมื่อปิด form
+            this.FormClosing += (s, e2) => {
+                _serialWorkerRunning = false;
+                stream_draw_timer.Stop();
+                if (serialPort.IsOpen) serialPort.Close();
+            };
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
+            if (serialPort.IsOpen)
+            {
+                // Disconnect
+                _serialWorkerRunning = false;
+                serialPort.Close();
+                button1.Text = "Connect";
+                button1.BackColor = SystemColors.Control;
+                return;
+            }
+
             serialPort.BaudRate = int.Parse(
                 serial_port_baud_box.Items[serial_port_baud_box.SelectedIndex].ToString());
             serialPort.PortName = (string)serial_port_name_box.SelectedItem;
@@ -526,6 +543,9 @@ namespace serial_FFT_plotter
                 Priority = ThreadPriority.AboveNormal
             };
             _serialWorker.Start();
+
+            button1.Text = "Disconnect";
+            button1.BackColor = System.Drawing.Color.LightCoral;
         }
 
         private void UpdateStreamAxisLimits()
@@ -586,7 +606,11 @@ namespace serial_FFT_plotter
                 float pad = (yMax - yMin) * 0.1f;
                 if (pad < 1f) pad = 1f;
 
-                formsPlot_stream.Plot.SetAxisLimitsX(0, stream_buffer_size);
+                // แสดง window ล่าสุด scroll ตามข้อมูล (ไม่ fix ที่ 0..60000)
+                int windowSize = 2000;  // แสดงข้อมูล ~1 วิ (2000 SPS)
+                int xMax = fill;
+                int xMin = Math.Max(0, xMax - windowSize);
+                formsPlot_stream.Plot.SetAxisLimitsX(xMin, xMax);
                 formsPlot_stream.Plot.SetAxisLimitsY(yMin - pad, yMax + pad);
             }
         }
@@ -1256,6 +1280,7 @@ namespace serial_FFT_plotter
             const int statusH = 22;
             const int menuH = 24;
             const int groupGap = 4;
+            const int groupTitleH = 18;   // GroupBox title bar height
 
             int formW = this.ClientSize.Width;
             int formH = this.ClientSize.Height;
@@ -1269,11 +1294,42 @@ namespace serial_FFT_plotter
             int y2 = y1 + graphH + groupGap;
             int y3 = y2 + graphH + groupGap;
             int ySet = formH - statusH - settingH - margin;
+            int h3 = ySet - y3;
 
+            // ปรับขนาด groupBox
             groupBox2.SetBounds(x, y1, graphW, graphH);
             groupBox1.SetBounds(x, y2, graphW, graphH);
-            groupBox3.SetBounds(x, y3, graphW, ySet - y3);
+            groupBox3.SetBounds(x, y3, graphW, h3);
             groupBox4.SetBounds(x, ySet, graphW, settingH);
+
+            // ปรับขนาด formsPlot ให้เต็ม groupBox ของตัวเอง
+            // padding: left=4, right=4, top=groupTitleH, bottom=4
+            const int pad = 4;
+            int pw = graphW - pad * 2;
+
+            // Streaming plot เต็ม groupBox2
+            formsPlot_stream.SetBounds(pad, groupTitleH,
+                pw, graphH - groupTitleH - pad);
+
+            // Captured Signal: ปุ่ม Back/Next/WindowPage อยู่บนสุด, formsPlot ใต้ลงมา
+            const int navH = 24;   // ความสูงแถว nav
+            const int navGap = 2;
+            int navY = groupTitleH;
+            int plotY2 = navY + navH + navGap;
+            int plotH2 = graphH - plotY2 - pad;
+
+            // Back ซ้าย, Next ขวา, WindowPage label ตรงกลาง
+            const int btnW = 60;
+            int wpW = pw - btnW * 2 - 4;  // label กว้างที่เหลือ
+            Back.SetBounds(pad, navY, btnW, navH);
+            WindowPage.SetBounds(pad + btnW + 2, navY, wpW, navH);
+            Next.SetBounds(pad + btnW + 2 + wpW + 2, navY, btnW, navH);
+
+            formsPlot_capture.SetBounds(pad, plotY2, pw, Math.Max(20, plotH2));
+
+            // FFT plot เต็ม groupBox3
+            formsPlot_fft.SetBounds(pad, groupTitleH,
+                pw, h3 - groupTitleH - pad);
         }
 
         private void Next_Click(object sender, EventArgs e) { }
