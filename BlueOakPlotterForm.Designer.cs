@@ -133,6 +133,7 @@
             // 
             // WindowPage
             // 
+            this.WindowPage.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.WindowPage.AutoSize = true;
             this.WindowPage.Location = new System.Drawing.Point(1000, 170);
             this.WindowPage.Name = "WindowPage";
@@ -143,6 +144,7 @@
             // 
             // Next
             // 
+            this.Next.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.Next.Location = new System.Drawing.Point(1029, 165);
             this.Next.Name = "Next";
             this.Next.Size = new System.Drawing.Size(55, 23);
@@ -153,6 +155,7 @@
             // 
             // Back
             // 
+            this.Back.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.Back.Location = new System.Drawing.Point(0, 165);
             this.Back.Name = "Back";
             this.Back.Size = new System.Drawing.Size(55, 23);

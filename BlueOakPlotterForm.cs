@@ -1311,21 +1311,10 @@ namespace serial_FFT_plotter
             formsPlot_stream.SetBounds(pad, groupTitleH,
                 pw, graphH - groupTitleH - pad);
 
-            // Captured Signal: ปุ่ม Back/Next/WindowPage อยู่บนสุด, formsPlot ใต้ลงมา
-            const int navH = 24;   // ความสูงแถว nav
-            const int navGap = 2;
-            int navY = groupTitleH;
-            int plotY2 = navY + navH + navGap;
-            int plotH2 = graphH - plotY2 - pad;
-
-            // Back ซ้าย, Next ขวา, WindowPage label ตรงกลาง
-            const int btnW = 60;
-            int wpW = pw - btnW * 2 - 4;  // label กว้างที่เหลือ
-            Back.SetBounds(pad, navY, btnW, navH);
-            WindowPage.SetBounds(pad + btnW + 2, navY, wpW, navH);
-            Next.SetBounds(pad + btnW + 2 + wpW + 2, navY, btnW, navH);
-
-            formsPlot_capture.SetBounds(pad, plotY2, pw, Math.Max(20, plotH2));
+            // Captured Signal: formsPlot เต็ม groupBox1 เหมือน stream
+            // ปุ่ม Back/Next/WindowPage ตำแหน่งตาม Designer ไม่แตะ
+            formsPlot_capture.SetBounds(pad, groupTitleH,
+                pw, graphH - groupTitleH - pad);
 
             // FFT plot เต็ม groupBox3
             formsPlot_fft.SetBounds(pad, groupTitleH,
