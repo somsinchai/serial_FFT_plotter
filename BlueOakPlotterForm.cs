@@ -98,6 +98,18 @@ namespace serial_FFT_plotter
         private bool fftUserZoomed = false;
         private bool streamUserZoomed = false;
 
+        // ── Capture history ring buffer ────────────────────────────────────────
+        // เก็บ window ล่าสุด 5 อัน (FIFO ring)
+        // writeHead  = ตำแหน่งที่จะ write ถัดไป (circular)
+        // totalCount = จำนวนที่ได้รับมาตลอด session (ไม่ cap)
+        // viewIdx    = 0-based index ใน ring ที่กำลังแสดง (0 = เก่าสุดที่มี)
+        private const int MAX_CAPTURE_WINDOWS = 5;
+        private float[][] captureHistory = new float[MAX_CAPTURE_WINDOWS][];
+        private int[] captureHistorySize = new int[MAX_CAPTURE_WINDOWS];
+        private int captureWriteHead = 0;   // ring write pointer
+        private int captureCount = 0;   // จำนวน window ที่มีจริง (0-5)
+        private int captureViewIdx = -1;  // index ใน ring ที่กำลังดูอยู่ (-1 = ยังไม่มี)
+
         // ── Producer-Consumer serial queue ────────────────────────────────────
         // DataReceived แค่ enqueue bytes (เร็วมาก, ไม่ block)
         // background thread แยก dequeue + process (ไม่ block UI ไม่ว่า data จะมาถล่มแค่ไหน)
@@ -174,18 +186,54 @@ namespace serial_FFT_plotter
         }
 
         // ── Capture plot ──────────────────────────────────────────────────────
+
+        // บันทึก capture_buffer ลง ring buffer แล้ว jump ไปดู window ล่าสุด
         private void Setup_CapturePlot()
         {
+            int sz = capture_recieved_size > 0 ? capture_recieved_size : 0;
+            if (sz == 0) return;
+
+            // บันทึกลง ring (FIFO-5)
+            if (captureHistory[captureWriteHead] == null ||
+                captureHistory[captureWriteHead].Length < sz)
+                captureHistory[captureWriteHead] = new float[sz];
+
+            Array.Copy(capture_buffer, captureHistory[captureWriteHead], sz);
+            captureHistorySize[captureWriteHead] = sz;
+
+            captureWriteHead = (captureWriteHead + 1) % MAX_CAPTURE_WINDOWS;
+            if (captureCount < MAX_CAPTURE_WINDOWS) captureCount++;
+
+            // auto-jump ไปดู window ล่าสุดเสมอ
+            captureViewIdx = captureCount - 1;
+            captureUserZoomed = false;   // reset zoom เมื่อมี window ใหม่
+
+            ShowCaptureWindow(captureViewIdx);
+            UpdateWindowPageLabel();
+        }
+
+        // แสดง window index (0=เก่าสุด, captureCount-1=ใหม่สุด)
+        private void ShowCaptureWindow(int viewIdx)
+        {
+            if (captureCount == 0 || viewIdx < 0 || viewIdx >= captureCount) return;
+
+            // แปลง viewIdx → ring index
+            // เก่าสุดอยู่ที่ (writeHead - captureCount + MAX) % MAX
+            int oldestRingIdx = (captureWriteHead - captureCount + MAX_CAPTURE_WINDOWS) % MAX_CAPTURE_WINDOWS;
+            int ringIdx = (oldestRingIdx + viewIdx) % MAX_CAPTURE_WINDOWS;
+
+            int sz = captureHistorySize[ringIdx];
+            if (sz == 0) return;
+
+            if (capturePlotData.Length < sz)
+                capturePlotData = new double[sz];
+            for (int i = 0; i < sz; i++)
+                capturePlotData[i] = captureHistory[ringIdx][i];
+
             formsPlot_capture.Plot.Clear();
-
-            int sz = capture_recieved_size > 0 ? capture_recieved_size : 1;
-            for (int i = 0; i < sz && i < capture_buffer.Length; i++)
-                capturePlotData[i] = capture_buffer[i];
-
             captureSigPlot = formsPlot_capture.Plot.AddSignal(
                 capturePlotData,
-                color: System.Drawing.Color.FromArgb(0, 0, 139));  // #00008B Dark Blue
-
+                color: System.Drawing.Color.FromArgb(0, 0, 139));
             captureSigPlot.MaxRenderIndex = sz - 1;
 
             ApplyShortFormatter(formsPlot_capture);
@@ -194,6 +242,18 @@ namespace serial_FFT_plotter
                 formsPlot_capture.Plot.AxisAuto();
 
             formsPlot_capture.Refresh();
+        }
+
+        private void UpdateWindowPageLabel()
+        {
+            string text = captureCount == 0
+                ? "0/" + MAX_CAPTURE_WINDOWS
+                : (captureViewIdx + 1) + "/" + captureCount;
+
+            if (this.InvokeRequired)
+                this.Invoke((System.Action)(() => WindowPage.Text = text));
+            else
+                WindowPage.Text = text;
         }
 
         // ── FFT plot ──────────────────────────────────────────────────────────
@@ -492,6 +552,7 @@ namespace serial_FFT_plotter
             stream_draw_timer.Interval = 200;   // 5fps — เบาพอสำหรับ streaming display
             stream_draw_timer.Start();
             LayoutGraphs();
+            WindowPage.Text = "0/" + MAX_CAPTURE_WINDOWS;   // label เริ่มต้น
 
             formsPlot_stream.DoubleClick += (s, e2) => {
                 streamUserZoomed = false;
@@ -1321,8 +1382,92 @@ namespace serial_FFT_plotter
                 pw, h3 - groupTitleH - pad);
         }
 
-        private void Next_Click(object sender, EventArgs e) { }
-        private void Back_Click(object sender, EventArgs e) { }
+        private void Next_Click(object sender, EventArgs e)
+        {
+            if (captureCount == 0) return;
+            // ไปดู window ที่ใหม่กว่า (index สูงขึ้น)
+            if (captureViewIdx < captureCount - 1)
+            {
+                captureViewIdx++;
+                captureUserZoomed = false;
+                ShowCaptureWindow(captureViewIdx);
+                UpdateWindowPageLabel();
+            }
+        }
+
+        private void Back_Click(object sender, EventArgs e)
+        {
+            if (captureCount == 0) return;
+            // ไปดู window ที่เก่ากว่า (index ลดลง)
+            if (captureViewIdx > 0)
+            {
+                captureViewIdx--;
+                captureUserZoomed = false;
+                ShowCaptureWindow(captureViewIdx);
+                UpdateWindowPageLabel();
+            }
+        }
+
         private void WindowPage_Click(object sender, EventArgs e) { }
+
+        private void RefreshDataButt_Click(object sender, EventArgs e)
+        {
+            // ── Reset ทุก state กลับเป็นค่าเริ่มต้น เหมือนเพิ่งเปิดโปรแกรม ──────────
+
+            // 1. Serial state machine
+            serial_state = 0;
+            receive_data_size = 0;
+            receive_data_counter = 0;
+            serial_buffer_data = 0;
+
+            // 2. Stream buffer
+            Array.Clear(stream_buffer, 0, stream_buffer.Length);
+            stream_buffer_idx = 0;
+
+            // 3. Circular stream buffer + Y tracker
+            Array.Clear(streamCircBuf, 0, streamCircBuf.Length);
+            streamWriteIdx = 0;
+            streamFillCount = 0;
+            streamYMin = float.MaxValue;
+            streamYMax = float.MinValue;
+            streamUserZoomed = false;
+
+            // 4. Capture buffer
+            Array.Clear(capture_buffer, 0, capture_buffer.Length);
+            capture_recieved_size = 0;
+            capture_line_idx = -1;
+            capture_line2_idx = -1;
+
+            // 5. Capture history ring buffer
+            for (int i = 0; i < MAX_CAPTURE_WINDOWS; i++)
+            {
+                captureHistory[i] = null;
+                captureHistorySize[i] = 0;
+            }
+            captureWriteHead = 0;
+            captureCount = 0;
+            captureViewIdx = -1;
+            captureUserZoomed = false;
+            WindowPage.Text = "0/" + MAX_CAPTURE_WINDOWS;
+
+            // 6. FFT buffer
+            Array.Clear(FFT_buffer, 0, FFT_buffer.Length);
+            FFT_recieved_size = 0;
+            fftUserZoomed = false;
+            get_new_fft_frame = false;
+
+            // 7. Record data
+            record_data.Clear();
+
+            // 8. Serial queue — drain ทิ้งทั้งหมด
+            while (_serialQueue.TryDequeue(out _)) { }
+
+            // 9. Re-init plots
+            Setup_StreamPlot();
+            Setup_FftPlot();
+
+            formsPlot_capture.Plot.Clear();
+            formsPlot_capture.Refresh();
+        }
     }
 }

@@ -85,6 +85,7 @@
             this.aboutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.joblib_opener = new System.Windows.Forms.OpenFileDialog();
             this.csv_opener = new System.Windows.Forms.OpenFileDialog();
+            this.RefreshDataButt = new System.Windows.Forms.Button();
             this.groupBox2.SuspendLayout();
             this.groupBox1.SuspendLayout();
             this.groupBox3.SuspendLayout();
@@ -197,6 +198,7 @@
             // 
             this.groupBox4.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
+            this.groupBox4.Controls.Add(this.RefreshDataButt);
             this.groupBox4.Controls.Add(this.auto_explain_but);
             this.groupBox4.Controls.Add(this.auto_export_but);
             this.groupBox4.Controls.Add(this.label4);
@@ -223,7 +225,7 @@
             // 
             // auto_explain_but
             // 
-            this.auto_explain_but.Location = new System.Drawing.Point(446, 21);
+            this.auto_explain_but.Location = new System.Drawing.Point(514, 21);
             this.auto_explain_but.Name = "auto_explain_but";
             this.auto_explain_but.Size = new System.Drawing.Size(82, 87);
             this.auto_explain_but.TabIndex = 26;
@@ -234,7 +236,7 @@
             // 
             // auto_export_but
             // 
-            this.auto_export_but.Location = new System.Drawing.Point(358, 21);
+            this.auto_export_but.Location = new System.Drawing.Point(426, 21);
             this.auto_export_but.Name = "auto_export_but";
             this.auto_export_but.Size = new System.Drawing.Size(82, 87);
             this.auto_export_but.TabIndex = 25;
@@ -305,7 +307,7 @@
             // button7
             // 
             this.button7.Enabled = false;
-            this.button7.Location = new System.Drawing.Point(303, 20);
+            this.button7.Location = new System.Drawing.Point(371, 20);
             this.button7.Name = "button7";
             this.button7.Size = new System.Drawing.Size(49, 88);
             this.button7.TabIndex = 12;
@@ -328,7 +330,7 @@
             // button5
             // 
             this.button5.Enabled = false;
-            this.button5.Location = new System.Drawing.Point(241, 69);
+            this.button5.Location = new System.Drawing.Point(309, 69);
             this.button5.Name = "button5";
             this.button5.Size = new System.Drawing.Size(56, 41);
             this.button5.TabIndex = 9;
@@ -338,7 +340,7 @@
             // 
             // button4
             // 
-            this.button4.Location = new System.Drawing.Point(241, 19);
+            this.button4.Location = new System.Drawing.Point(309, 19);
             this.button4.Name = "button4";
             this.button4.Size = new System.Drawing.Size(56, 41);
             this.button4.TabIndex = 8;
@@ -751,6 +753,16 @@
             this.csv_opener.FileName = "BT_file";
             this.csv_opener.Filter = "CSV file|*.csv;|All files (*.*)|*.*";
             // 
+            // RefreshDataButt
+            // 
+            this.RefreshDataButt.Location = new System.Drawing.Point(241, 21);
+            this.RefreshDataButt.Name = "RefreshDataButt";
+            this.RefreshDataButt.Size = new System.Drawing.Size(52, 89);
+            this.RefreshDataButt.TabIndex = 27;
+            this.RefreshDataButt.Text = "Reset data";
+            this.RefreshDataButt.UseVisualStyleBackColor = true;
+            this.RefreshDataButt.Click += new System.EventHandler(this.RefreshDataButt_Click);
+            // 
             // BlueOakPlotterForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -857,5 +869,6 @@
         private System.Windows.Forms.Button Next;
         private System.Windows.Forms.Button Back;
         private System.Windows.Forms.Label WindowPage;
+        private System.Windows.Forms.Button RefreshDataButt;
     }
 }
