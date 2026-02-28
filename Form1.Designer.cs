@@ -31,6 +31,7 @@ namespace serial_FFT_plotter
         {
             this.components = new System.ComponentModel.Container();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this.capture_scrollbar = new System.Windows.Forms.HScrollBar();
             this.capture_pic = new System.Windows.Forms.PictureBox();
             this.groupBox2 = new System.Windows.Forms.GroupBox();
             this.streaming_pic = new System.Windows.Forms.PictureBox();
@@ -94,7 +95,7 @@ namespace serial_FFT_plotter
             this.aboutToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.joblib_opener = new System.Windows.Forms.OpenFileDialog();
             this.csv_opener = new System.Windows.Forms.OpenFileDialog();
-            this.capture_scrollbar = new System.Windows.Forms.HScrollBar();
+            this.saveCaptureFileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.groupBox1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.capture_pic)).BeginInit();
             this.groupBox2.SuspendLayout();
@@ -121,6 +122,16 @@ namespace serial_FFT_plotter
             this.groupBox1.TabIndex = 0;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Captured Signal";
+            // 
+            // capture_scrollbar
+            // 
+            this.capture_scrollbar.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.capture_scrollbar.Location = new System.Drawing.Point(3, 235);
+            this.capture_scrollbar.Maximum = 1000;
+            this.capture_scrollbar.Name = "capture_scrollbar";
+            this.capture_scrollbar.Size = new System.Drawing.Size(1066, 20);
+            this.capture_scrollbar.TabIndex = 1;
+            this.capture_scrollbar.Scroll += new System.Windows.Forms.ScrollEventHandler(this.capture_scrollbar_Scroll);
             // 
             // capture_pic
             // 
@@ -435,13 +446,15 @@ namespace serial_FFT_plotter
             // 
             this.saveFileDialog2.DefaultExt = "mang";
             this.saveFileDialog2.FileName = "datacrop";
-            this.saveFileDialog2.Filter = "Mang file|*.mang";
+            this.saveFileDialog2.Filter = "CSV file|*.csv";
+            this.saveFileDialog2.FileOk += new System.ComponentModel.CancelEventHandler(this.saveFileDialog2_FileOk);
             // 
             // saveFileDialog3
             // 
             this.saveFileDialog3.DefaultExt = "tie";
             this.saveFileDialog3.FileName = "fftpoint";
             this.saveFileDialog3.Filter = "Tie file|*.tie";
+            this.saveFileDialog3.FileOk += new System.ComponentModel.CancelEventHandler(this.saveFileDialog3_FileOk);
             // 
             // statusStrip1
             // 
@@ -482,6 +495,7 @@ namespace serial_FFT_plotter
             this.auto_export_save_dialog.FileName = "auto_export";
             this.auto_export_save_dialog.Filter = "CSV file|*.csv";
             this.auto_export_save_dialog.Title = "Auto export save file";
+            this.auto_export_save_dialog.FileOk += new System.ComponentModel.CancelEventHandler(this.auto_export_save_dialog_FileOk);
             // 
             // menuStrip1
             // 
@@ -503,7 +517,8 @@ namespace serial_FFT_plotter
             this.fileToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.openDataFileToolStripMenuItem,
             this.openFFTFileToolStripMenuItem,
-            this.saveFFTFileToolStripMenuItem});
+            this.saveFFTFileToolStripMenuItem,
+            this.saveCaptureFileToolStripMenuItem});
             this.fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             this.fileToolStripMenuItem.Size = new System.Drawing.Size(37, 20);
             this.fileToolStripMenuItem.Text = "&File";
@@ -511,21 +526,21 @@ namespace serial_FFT_plotter
             // openDataFileToolStripMenuItem
             // 
             this.openDataFileToolStripMenuItem.Name = "openDataFileToolStripMenuItem";
-            this.openDataFileToolStripMenuItem.Size = new System.Drawing.Size(151, 22);
+            this.openDataFileToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.openDataFileToolStripMenuItem.Text = "Open Data File";
             this.openDataFileToolStripMenuItem.Click += new System.EventHandler(this.openDataFileToolStripMenuItem_Click);
             // 
             // openFFTFileToolStripMenuItem
             // 
             this.openFFTFileToolStripMenuItem.Name = "openFFTFileToolStripMenuItem";
-            this.openFFTFileToolStripMenuItem.Size = new System.Drawing.Size(151, 22);
+            this.openFFTFileToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.openFFTFileToolStripMenuItem.Text = "Open FFT File";
             this.openFFTFileToolStripMenuItem.Click += new System.EventHandler(this.openFFTFileToolStripMenuItem_Click);
             // 
             // saveFFTFileToolStripMenuItem
             // 
             this.saveFFTFileToolStripMenuItem.Name = "saveFFTFileToolStripMenuItem";
-            this.saveFFTFileToolStripMenuItem.Size = new System.Drawing.Size(151, 22);
+            this.saveFFTFileToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.saveFFTFileToolStripMenuItem.Text = "Save FFT File";
             this.saveFFTFileToolStripMenuItem.Click += new System.EventHandler(this.saveFFTFileToolStripMenuItem_Click);
             // 
@@ -541,7 +556,7 @@ namespace serial_FFT_plotter
             // cropDataToolStripMenuItem
             // 
             this.cropDataToolStripMenuItem.Name = "cropDataToolStripMenuItem";
-            this.cropDataToolStripMenuItem.Size = new System.Drawing.Size(127, 22);
+            this.cropDataToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.cropDataToolStripMenuItem.Text = "Crop Data";
             this.cropDataToolStripMenuItem.Click += new System.EventHandler(this.cropDataToolStripMenuItem_Click);
             // 
@@ -553,7 +568,7 @@ namespace serial_FFT_plotter
             this.toolStripMenuItem4,
             this.toolStripMenuItem5});
             this.dataSizeToolStripMenuItem.Name = "dataSizeToolStripMenuItem";
-            this.dataSizeToolStripMenuItem.Size = new System.Drawing.Size(127, 22);
+            this.dataSizeToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.dataSizeToolStripMenuItem.Text = "Data size";
             // 
             // toolStripMenuItem2
@@ -600,28 +615,28 @@ namespace serial_FFT_plotter
             // fFTLogScaleToolStripMenuItem
             // 
             this.fFTLogScaleToolStripMenuItem.Name = "fFTLogScaleToolStripMenuItem";
-            this.fFTLogScaleToolStripMenuItem.Size = new System.Drawing.Size(219, 22);
+            this.fFTLogScaleToolStripMenuItem.Size = new System.Drawing.Size(220, 22);
             this.fFTLogScaleToolStripMenuItem.Text = "FFT log scale";
             this.fFTLogScaleToolStripMenuItem.Click += new System.EventHandler(this.fFTLogScaleToolStripMenuItem_Click);
             // 
             // markIndex129BT01BT02ToolStripMenuItem
             // 
             this.markIndex129BT01BT02ToolStripMenuItem.Name = "markIndex129BT01BT02ToolStripMenuItem";
-            this.markIndex129BT01BT02ToolStripMenuItem.Size = new System.Drawing.Size(219, 22);
+            this.markIndex129BT01BT02ToolStripMenuItem.Size = new System.Drawing.Size(220, 22);
             this.markIndex129BT01BT02ToolStripMenuItem.Text = "Mark index 129 (BT01 & BT02)";
             this.markIndex129BT01BT02ToolStripMenuItem.Click += new System.EventHandler(this.markIndex129BT01BT02ToolStripMenuItem_Click);
             // 
             // markIndex257BT030BT04ToolStripMenuItem
             // 
             this.markIndex257BT030BT04ToolStripMenuItem.Name = "markIndex257BT030BT04ToolStripMenuItem";
-            this.markIndex257BT030BT04ToolStripMenuItem.Size = new System.Drawing.Size(219, 22);
+            this.markIndex257BT030BT04ToolStripMenuItem.Size = new System.Drawing.Size(220, 22);
             this.markIndex257BT030BT04ToolStripMenuItem.Text = "Mark index 257 (BT03 & BT04)";
             this.markIndex257BT030BT04ToolStripMenuItem.Click += new System.EventHandler(this.markIndex257BT030BT04ToolStripMenuItem_Click);
             // 
             // switchFFTStylebarToolStripMenuItem
             // 
             this.switchFFTStylebarToolStripMenuItem.Name = "switchFFTStylebarToolStripMenuItem";
-            this.switchFFTStylebarToolStripMenuItem.Size = new System.Drawing.Size(219, 22);
+            this.switchFFTStylebarToolStripMenuItem.Size = new System.Drawing.Size(220, 22);
             this.switchFFTStylebarToolStripMenuItem.Text = "switch FFT style (bar)";
             this.switchFFTStylebarToolStripMenuItem.Click += new System.EventHandler(this.switchFFTStylebarToolStripMenuItem_Click);
             // 
@@ -638,21 +653,21 @@ namespace serial_FFT_plotter
             // inferenceUsingBTToolStripMenuItem
             // 
             this.inferenceUsingBTToolStripMenuItem.Name = "inferenceUsingBTToolStripMenuItem";
-            this.inferenceUsingBTToolStripMenuItem.Size = new System.Drawing.Size(199, 22);
+            this.inferenceUsingBTToolStripMenuItem.Size = new System.Drawing.Size(200, 22);
             this.inferenceUsingBTToolStripMenuItem.Text = "inference using BT (Bio)";
             this.inferenceUsingBTToolStripMenuItem.Click += new System.EventHandler(this.inferenceUsingBTToolStripMenuItem_Click);
             // 
             // inferenceUsingBTFallToolStripMenuItem
             // 
             this.inferenceUsingBTFallToolStripMenuItem.Name = "inferenceUsingBTFallToolStripMenuItem";
-            this.inferenceUsingBTFallToolStripMenuItem.Size = new System.Drawing.Size(199, 22);
+            this.inferenceUsingBTFallToolStripMenuItem.Size = new System.Drawing.Size(200, 22);
             this.inferenceUsingBTFallToolStripMenuItem.Text = "inference using BT (Fall)";
             this.inferenceUsingBTFallToolStripMenuItem.Click += new System.EventHandler(this.inferenceUsingBTFallToolStripMenuItem_Click);
             // 
             // aIExplainableViewToolStripMenuItem
             // 
             this.aIExplainableViewToolStripMenuItem.Name = "aIExplainableViewToolStripMenuItem";
-            this.aIExplainableViewToolStripMenuItem.Size = new System.Drawing.Size(199, 22);
+            this.aIExplainableViewToolStripMenuItem.Size = new System.Drawing.Size(200, 22);
             this.aIExplainableViewToolStripMenuItem.Text = "AI explainable view";
             this.aIExplainableViewToolStripMenuItem.Click += new System.EventHandler(this.aIExplainableViewToolStripMenuItem_Click);
             // 
@@ -663,27 +678,27 @@ namespace serial_FFT_plotter
             this.exportBT03BT04ToolStripMenuItem,
             this.askBeforeSaveToolStripMenuItem});
             this.exportOptionToolStripMenuItem.Name = "exportOptionToolStripMenuItem";
-            this.exportOptionToolStripMenuItem.Size = new System.Drawing.Size(91, 20);
+            this.exportOptionToolStripMenuItem.Size = new System.Drawing.Size(90, 20);
             this.exportOptionToolStripMenuItem.Text = "Export option";
             // 
             // exportBT01BT02ToolStripMenuItem
             // 
             this.exportBT01BT02ToolStripMenuItem.Name = "exportBT01BT02ToolStripMenuItem";
-            this.exportBT01BT02ToolStripMenuItem.Size = new System.Drawing.Size(162, 22);
+            this.exportBT01BT02ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.exportBT01BT02ToolStripMenuItem.Text = "Export BT01 BT02";
             this.exportBT01BT02ToolStripMenuItem.Click += new System.EventHandler(this.exportBT01BT02ToolStripMenuItem_Click);
             // 
             // exportBT03BT04ToolStripMenuItem
             // 
             this.exportBT03BT04ToolStripMenuItem.Name = "exportBT03BT04ToolStripMenuItem";
-            this.exportBT03BT04ToolStripMenuItem.Size = new System.Drawing.Size(162, 22);
+            this.exportBT03BT04ToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.exportBT03BT04ToolStripMenuItem.Text = "Export BT03 BT04";
             this.exportBT03BT04ToolStripMenuItem.Click += new System.EventHandler(this.exportBT03BT04ToolStripMenuItem_Click);
             // 
             // askBeforeSaveToolStripMenuItem
             // 
             this.askBeforeSaveToolStripMenuItem.Name = "askBeforeSaveToolStripMenuItem";
-            this.askBeforeSaveToolStripMenuItem.Size = new System.Drawing.Size(162, 22);
+            this.askBeforeSaveToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.askBeforeSaveToolStripMenuItem.Text = "Ask before save";
             this.askBeforeSaveToolStripMenuItem.Click += new System.EventHandler(this.askBeforeSaveToolStripMenuItem_Click);
             // 
@@ -712,14 +727,12 @@ namespace serial_FFT_plotter
             this.csv_opener.FileName = "BT_file";
             this.csv_opener.Filter = "CSV file|*.csv;|All files (*.*)|*.*";
             // 
-            // capture_scrollbar
+            // saveCaptureFileToolStripMenuItem
             // 
-            this.capture_scrollbar.Location = new System.Drawing.Point(3, 235);
-            this.capture_scrollbar.Maximum = 1000;
-            this.capture_scrollbar.Name = "capture_scrollbar";
-            this.capture_scrollbar.Size = new System.Drawing.Size(1063, 20);
-            this.capture_scrollbar.TabIndex = 1;
-            this.capture_scrollbar.Scroll += new System.Windows.Forms.ScrollEventHandler(this.capture_scrollbar_Scroll);
+            this.saveCaptureFileToolStripMenuItem.Name = "saveCaptureFileToolStripMenuItem";
+            this.saveCaptureFileToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.saveCaptureFileToolStripMenuItem.Text = "Save Capture File";
+            this.saveCaptureFileToolStripMenuItem.Click += new System.EventHandler(this.saveCaptureFileToolStripMenuItem_Click);
             // 
             // Form1
             // 
@@ -822,6 +835,7 @@ namespace serial_FFT_plotter
         private System.Windows.Forms.ToolStripMenuItem helpToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutToolStripMenuItem;
         private System.Windows.Forms.HScrollBar capture_scrollbar;
+        private System.Windows.Forms.ToolStripMenuItem saveCaptureFileToolStripMenuItem;
     }
 }
 

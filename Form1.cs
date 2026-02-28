@@ -421,7 +421,7 @@ namespace serial_FFT_plotter
 
         private void capture_pic_Paint(object sender, PaintEventArgs e)
         {
-            e.Graphics.TranslateTransform(capture_scrollbar.Value * -20, 0);
+            e.Graphics.TranslateTransform(capture_scrollbar.Value * -15.5F, 0);
 
             Pen base_line_pen = new Pen(Brushes.DarkGreen, 1.0F);
             float max = 0, min = 0, bound;
@@ -450,9 +450,10 @@ namespace serial_FFT_plotter
             }*/
 
             float base_line_y = capture_pic.Height / 2;
-            float line_y_draw_multipiler = ((float)base_line_y) / bound;
+            float line_y_draw_multipiler = ((float)base_line_y) / bound; 
 
-            e.Graphics.DrawLine(base_line_pen, 0, base_line_y, capture_pic.Width, base_line_y);
+            e.Graphics.DrawLine(base_line_pen, 0, base_line_y, 16384, base_line_y);
+            //e.Graphics.DrawLine(base_line_pen, 0, base_line_y, capture_pic.Width, base_line_y);
 
 
 
@@ -1632,6 +1633,47 @@ namespace serial_FFT_plotter
         private void capture_scrollbar_Scroll(object sender, ScrollEventArgs e)
         {
             capture_pic.Invalidate();
+        }
+
+        private void saveFileDialog2_FileOk(object sender, CancelEventArgs e)
+        {
+
+        }
+
+        private void saveFileDialog3_FileOk(object sender, CancelEventArgs e)
+        {
+
+        }
+
+        private void saveCaptureFileToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            if(capture_recieved_size <= 0)
+            {
+                MessageBox.Show("no capture data!");
+                return;
+            }
+
+            DialogResult result = saveFileDialog2.ShowDialog();
+            if (result != DialogResult.OK)
+            {
+                return;
+            }
+
+            StreamWriter sw = new StreamWriter(saveFileDialog2.FileName, true, Encoding.ASCII);
+
+
+            for (int i = 0; i < capture_recieved_size; i++)
+            {
+                sw.WriteLine(capture_buffer[i].ToString());
+            }
+            int data_cnt = capture_recieved_size;
+            sw.Close();
+            MessageBox.Show("export capture date [" + data_cnt + "] data point completed!");
+        }
+
+        private void auto_export_save_dialog_FileOk(object sender, CancelEventArgs e)
+        {
+
         }
     }
 }
