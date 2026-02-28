@@ -27,7 +27,7 @@ namespace serial_FFT_plotter
         int receive_data_size = 0;
         int receive_data_counter = 0;
 
-        const int stream_buffer_size = 1024;
+        const int stream_buffer_size = 16384;
         float[] stream_buffer = new float[stream_buffer_size];
         int stream_buffer_idx = 0;
 
@@ -421,6 +421,8 @@ namespace serial_FFT_plotter
 
         private void capture_pic_Paint(object sender, PaintEventArgs e)
         {
+            e.Graphics.TranslateTransform(capture_scrollbar.Value * -20, 0);
+
             Pen base_line_pen = new Pen(Brushes.DarkGreen, 1.0F);
             float max = 0, min = 0, bound;
 
@@ -1625,6 +1627,11 @@ namespace serial_FFT_plotter
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
             );
+        }
+
+        private void capture_scrollbar_Scroll(object sender, ScrollEventArgs e)
+        {
+            capture_pic.Invalidate();
         }
     }
 }
