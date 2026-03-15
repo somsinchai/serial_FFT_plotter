@@ -24,7 +24,7 @@ namespace serial_FFT_plotter
         volatile bool get_new_fft_frame = false;
 
         int serial_state = 0;
-        int receive_data_size = 0;
+        uint receive_data_size = 0;
         int receive_data_counter = 0;
 
         const int stream_buffer_size = 16384;
@@ -121,6 +121,7 @@ namespace serial_FFT_plotter
                 if ((data & 0xF0) == 0x50) // start of receive capture signal
                 {
                     serial_state = 20;
+                    receive_data_counter = 0;
                 }
                 if ((data & 0xF0) == 0x60) // start of receive FFT signal
                 {
@@ -153,11 +154,30 @@ namespace serial_FFT_plotter
             }
             else if (serial_state == 20) // receive capture signal size
             {
-                receive_data_size = (int)Math.Pow(2, data);
-                capture_recieved_size = receive_data_size;
-                receive_data_counter = 0;
-                serial_buffer_data = 0;
-                serial_state = 21;
+                if (receive_data_counter == 0)
+                {
+                    receive_data_size = data;
+                    receive_data_counter++;
+                }
+                else
+                {
+                    receive_data_size <<= 8;
+                    receive_data_size |= data;
+                    if (receive_data_counter == 3)
+                    {
+                        capture_recieved_size = (int)receive_data_size;
+
+                        serial_state = 21;
+                        receive_data_counter = 0;
+                        serial_buffer_data = 0;
+                    }
+                    else
+                    {
+                        receive_data_counter++;
+                    }
+
+                }
+                
             }
             else if (serial_state == 21) // receiving capture signal
             {
@@ -246,18 +266,18 @@ namespace serial_FFT_plotter
                         }
                     }
                     serial_state = 0;
-                    /*
-                    for (int i = 0; i < capture_recieved_size; i++)
-                    {
-                        Console.WriteLine(i.ToString() + ":" + capture_buffer[i]);
-                    }*/
+                    
+                    //for (int i = 0; i < capture_recieved_size; i++)
+                    //{
+                    //    Console.WriteLine(i.ToString() + ":" + capture_buffer[i]);
+                    //}
                     serial_buffer_data = 0;
                 }
             }
             else if (serial_state == 30) // receive FFT signal size
             {
-                receive_data_size = (int)Math.Pow(2, data);
-                FFT_recieved_size = receive_data_size;
+                receive_data_size = (uint)Math.Pow(2, data);
+                FFT_recieved_size = (int)receive_data_size;
                 receive_data_counter = 0;
                 serial_buffer_data = 0;
                 serial_state = 31;
@@ -306,7 +326,7 @@ namespace serial_FFT_plotter
             else if (serial_state == 40) // receive message size
             {
                 receive_data_size = data;
-                device_message_recieved_size = receive_data_size;
+                device_message_recieved_size = (int)receive_data_size;
                 receive_data_counter = 0;
                 //device_message_buffer = "";
                 serial_state = 41;
@@ -319,7 +339,15 @@ namespace serial_FFT_plotter
                 if (receive_data_counter >= device_message_recieved_size) // finished receive message
                 {
                     device_message_count++;
-                    device_message_box.Text = device_message_count.ToString() + " : " + System.Text.Encoding.ASCII.GetString(device_message_buffer, 0, receive_data_counter);
+                    //device_message_box.Text = device_message_count.ToString() + " : " + System.Text.Encoding.ASCII.GetString(device_message_buffer, 0, receive_data_counter);
+
+                    if (statusStrip1.InvokeRequired)
+                    {
+                        statusStrip1.Invoke((MethodInvoker)delegate {
+                            device_message_box.Text = device_message_count.ToString() + " : " + System.Text.Encoding.ASCII.GetString(device_message_buffer, 0, receive_data_counter);
+
+                        });
+                    }
 
                     serial_state = 0;
                 }
